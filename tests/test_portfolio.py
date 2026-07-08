@@ -35,6 +35,17 @@ def test_normalize_allocations_rounds_last_row_to_total_100():
     assert round(sum(row["weight_pct"] for row in normalized), 1) == 100.0
 
 
+def test_normalize_allocations_uses_last_active_row_position_for_duplicates():
+    rows = [
+        {"asset_id": "us_stock", "weight_pct": 50.0},
+        {"asset_id": "treasury_notes", "weight_pct": 25.0},
+        {"asset_id": "us_stock", "weight_pct": 25.0},
+    ]
+    normalized = normalize_allocations(rows)
+    assert [row["weight_pct"] for row in normalized] == [50.0, 25.0, 25.0]
+    assert round(sum(row["weight_pct"] for row in normalized), 1) == 100.0
+
+
 def test_validate_inputs_accepts_default_reference_case():
     config = SimulationConfig()
     rows = [
@@ -61,12 +72,28 @@ def test_validate_inputs_reports_all_actionable_errors():
     assert "Asset allocation must total 100.0%; current total is 105.0%." in errors
 
 
+def test_validate_inputs_reports_unknown_asset_ids_instead_of_raising():
+    config = SimulationConfig()
+    rows = [{"asset_id": "unknown_asset", "weight_pct": 100.0}]
+    assert validate_inputs(config, rows) == ["Unknown asset class: unknown_asset."]
+
+
 def test_annual_cashflow_converts_frequency_and_direction():
     assert annual_cashflow(SimulationConfig(cashflow_amount=10_000, cashflow_frequency="annually")) == 10_000
     assert annual_cashflow(SimulationConfig(cashflow_amount=10_000, cashflow_frequency="quarterly")) == 40_000
     assert annual_cashflow(SimulationConfig(cashflow_amount=10_000, cashflow_frequency="monthly")) == 120_000
     assert annual_cashflow(SimulationConfig(cashflow_amount=10_000, cashflow_mode="contribute")) == -10_000
     assert annual_cashflow(SimulationConfig(cashflow_amount=10_000, cashflow_mode="none")) == 0
+
+
+def test_annual_cashflow_rejects_unsupported_frequency_and_mode():
+    with pytest.raises(ValueError) as frequency_error:
+        annual_cashflow(SimulationConfig(cashflow_frequency="weekly"))
+    assert str(frequency_error.value) == "Unsupported cashflow frequency: weekly."
+
+    with pytest.raises(ValueError) as mode_error:
+        annual_cashflow(SimulationConfig(cashflow_mode="rebalance"))
+    assert str(mode_error.value) == "Unsupported cashflow mode: rebalance."
 
 
 @pytest.mark.parametrize(

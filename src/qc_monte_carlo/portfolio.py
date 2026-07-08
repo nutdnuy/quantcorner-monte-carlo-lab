@@ -19,23 +19,26 @@ def active_allocations(rows: list[AllocationRow]) -> list[AllocationRow]:
 
 
 def normalize_allocations(rows: list[AllocationRow]) -> list[AllocationRow]:
-    active = active_allocations(rows)
-    total = sum(float(row["weight_pct"]) for row in active)
+    active_row_indexes = [
+        index
+        for index, row in enumerate(rows)
+        if str(row.get("asset_id", "")) and float(row.get("weight_pct", 0.0) or 0.0) > 0
+    ]
+    total = sum(float(rows[index].get("weight_pct", 0.0) or 0.0) for index in active_row_indexes)
     if total <= 0:
         return [dict(row) for row in rows]
 
-    active_ids = [str(row["asset_id"]) for row in active]
-    last_active_id = active_ids[-1]
+    last_active_index = active_row_indexes[-1]
     running_total = 0.0
     normalized: list[AllocationRow] = []
 
-    for row in rows:
+    for index, row in enumerate(rows):
         asset_id = str(row.get("asset_id", ""))
         weight = float(row.get("weight_pct", 0.0) or 0.0)
         if not asset_id or weight <= 0:
             normalized.append({"asset_id": asset_id, "weight_pct": 0.0})
             continue
-        if asset_id == last_active_id:
+        if index == last_active_index:
             next_weight = round(max(0.0, 100.0 - running_total), 1)
         else:
             next_weight = round((weight / total) * 100.0, 1)
@@ -45,9 +48,14 @@ def normalize_allocations(rows: list[AllocationRow]) -> list[AllocationRow]:
 
 
 def annual_cashflow(config: SimulationConfig) -> float:
+    multipliers = {"annually": 1, "quarterly": 4, "monthly": 12}
+    if config.cashflow_frequency not in multipliers:
+        raise ValueError(f"Unsupported cashflow frequency: {config.cashflow_frequency}.")
+    if config.cashflow_mode not in {"withdraw", "contribute", "none"}:
+        raise ValueError(f"Unsupported cashflow mode: {config.cashflow_mode}.")
     if config.cashflow_mode == "none":
         return 0.0
-    multiplier = {"annually": 1, "quarterly": 4, "monthly": 12}[config.cashflow_frequency]
+    multiplier = multipliers[config.cashflow_frequency]
     amount = config.cashflow_amount * multiplier
     return -amount if config.cashflow_mode == "contribute" else amount
 
@@ -117,7 +125,11 @@ def validate_inputs(config: SimulationConfig, rows: list[AllocationRow]) -> list
         if not asset_id and weight > 0:
             errors.append("Choose an asset class for every positive-weight row.")
         if asset_id and weight > 0:
-            asset = asset_by_id(asset_id)
+            try:
+                asset = asset_by_id(asset_id)
+            except KeyError:
+                errors.append(f"Unknown asset class: {asset_id}.")
+                continue
             if asset_id in seen:
                 errors.append(f"Duplicate asset class: {asset.name}.")
             seen.add(asset_id)
