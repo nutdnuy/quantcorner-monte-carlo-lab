@@ -21,6 +21,7 @@ __all__ = [
     "TIME_SERIES_MODELS",
     "YES_NO",
     "AssetClass",
+    "PercentileBand",
     "SimulationConfig",
     "SimulationResult",
     "asset_by_id",
@@ -64,9 +65,64 @@ class SimulationConfig:
 
 
 @dataclass(frozen=True)
+class PercentileBand:
+    year: float
+    p05: float
+    p10: float
+    p20: float
+    p25: float
+    p40: float
+    p50: float
+    p60: float
+    p75: float
+    p80: float
+    p90: float
+    p95: float
+
+    def as_dict(self) -> dict[str, float]:
+        return {
+            "year": self.year,
+            "p05": self.p05,
+            "p10": self.p10,
+            "p20": self.p20,
+            "p25": self.p25,
+            "p40": self.p40,
+            "p50": self.p50,
+            "p60": self.p60,
+            "p75": self.p75,
+            "p80": self.p80,
+            "p90": self.p90,
+            "p95": self.p95,
+        }
+
+
+def _percentile_band_from_mapping(row: Mapping[str, float]) -> PercentileBand:
+    return PercentileBand(
+        year=row["year"],
+        p05=row["p05"],
+        p10=row["p10"],
+        p20=row["p20"],
+        p25=row["p25"],
+        p40=row["p40"],
+        p50=row["p50"],
+        p60=row["p60"],
+        p75=row["p75"],
+        p80=row["p80"],
+        p90=row["p90"],
+        p95=row["p95"],
+    )
+
+
+def _coerce_percentile_band(band: PercentileBand | Mapping[str, float]) -> PercentileBand:
+    if isinstance(band, PercentileBand):
+        return band
+    return _percentile_band_from_mapping(band)
+
+
+@dataclass(frozen=True)
 class SimulationResult:
     config: SimulationConfig
-    bands: tuple[dict[str, float], ...]
+    bands: tuple[PercentileBand, ...]
     terminal: tuple[float, ...]
     survival_rate: float
     median_terminal: float
@@ -78,8 +134,15 @@ class SimulationResult:
     max_y: float
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "bands", tuple(dict(row) for row in self.bands))
+        object.__setattr__(
+            self,
+            "bands",
+            tuple(_coerce_percentile_band(band) for band in self.bands),
+        )
         object.__setattr__(self, "terminal", tuple(self.terminal))
+
+    def band_rows(self) -> list[dict[str, float]]:
+        return [band.as_dict() for band in self.bands]
 
 
 ASSET_UNIVERSE: tuple[AssetClass, ...] = (

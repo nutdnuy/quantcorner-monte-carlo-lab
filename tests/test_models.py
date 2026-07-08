@@ -17,6 +17,7 @@ from qc_monte_carlo.models import (
     TAX_TREATMENTS,
     TIME_SERIES_MODELS,
     YES_NO,
+    PercentileBand,
     SimulationConfig,
     SimulationResult,
     asset_by_id,
@@ -32,6 +33,40 @@ EXPECTED_DEFAULT_ALLOCATION_ROWS = [
     {"asset_id": "", "weight_pct": 0.0},
     {"asset_id": "", "weight_pct": 0.0},
 ]
+
+PERCENTILE_BAND_VALUES = {
+    "year": 0.0,
+    "p05": 80.0,
+    "p10": 90.0,
+    "p20": 95.0,
+    "p25": 97.0,
+    "p40": 99.0,
+    "p50": 100.0,
+    "p60": 101.0,
+    "p75": 103.0,
+    "p80": 105.0,
+    "p90": 110.0,
+    "p95": 120.0,
+}
+
+PERCENTILE_BAND_KEYS = [
+    "year",
+    "p05",
+    "p10",
+    "p20",
+    "p25",
+    "p40",
+    "p50",
+    "p60",
+    "p75",
+    "p80",
+    "p90",
+    "p95",
+]
+
+
+def make_percentile_band(**overrides: float) -> PercentileBand:
+    return PercentileBand(**(PERCENTILE_BAND_VALUES | overrides))
 
 
 def test_asset_universe_matches_static_prototype():
@@ -149,8 +184,26 @@ def test_asset_by_id_returns_asset_and_raises_for_unknown_ids():
         asset_by_id("missing")
 
 
+def test_percentile_band_is_immutable():
+    band = make_percentile_band()
+
+    with pytest.raises(AttributeError):
+        band.p50 = 999.0
+
+
+def test_percentile_band_as_dict_contains_expected_percentile_keys():
+    band = make_percentile_band()
+    row = band.as_dict()
+
+    assert list(row.keys()) == PERCENTILE_BAND_KEYS
+    assert row == PERCENTILE_BAND_VALUES
+
+    row["p50"] = 999.0
+    assert band.p50 == 100.0
+
+
 def test_simulation_result_uses_tuple_copies_for_sequence_outputs():
-    bands = [{"year": 0.0, "p10": 90.0, "p50": 100.0, "p90": 110.0}]
+    bands = [make_percentile_band()]
     terminal = [90.0, 100.0, 110.0]
 
     result = SimulationResult(
@@ -167,19 +220,41 @@ def test_simulation_result_uses_tuple_copies_for_sequence_outputs():
         max_y=110.0,
     )
 
-    bands[0]["p50"] = 999.0
-    bands.append({"year": 1.0, "p10": 1.0, "p50": 1.0, "p90": 1.0})
+    bands.append(make_percentile_band(year=1.0))
     terminal.append(999.0)
 
-    assert result.bands == ({"year": 0.0, "p10": 90.0, "p50": 100.0, "p90": 110.0},)
+    assert result.bands == (make_percentile_band(),)
     assert result.terminal == (90.0, 100.0, 110.0)
 
+    with pytest.raises(AttributeError):
+        result.bands.append(make_percentile_band(year=1.0))
+    with pytest.raises(AttributeError):
+        result.bands[0].p50 = 999.0
     with pytest.raises(AttributeError):
         result.terminal.append(120.0)
 
     pd = pytest.importorskip("pandas")
-    frame = pd.DataFrame(result.bands)
+    frame = pd.DataFrame(result.band_rows())
     assert frame.loc[0, "p50"] == 100.0
+
+
+def test_simulation_result_can_coerce_band_mappings_for_call_site_ergonomics():
+    result = SimulationResult(
+        config=SimulationConfig(),
+        bands=[PERCENTILE_BAND_VALUES],
+        terminal=[100.0],
+        survival_rate=1.0,
+        median_terminal=100.0,
+        p10_terminal=90.0,
+        p90_terminal=110.0,
+        tail_value=90.0,
+        median_failure=None,
+        median_drawdown=0.1,
+        max_y=110.0,
+    )
+
+    assert result.bands == (make_percentile_band(),)
+    assert result.band_rows() == [PERCENTILE_BAND_VALUES]
 
 
 def test_package_root_exports_complete_model_api():
@@ -199,6 +274,7 @@ def test_package_root_exports_complete_model_api():
         "TIME_SERIES_MODELS",
         "YES_NO",
         "AssetClass",
+        "PercentileBand",
         "SimulationConfig",
         "SimulationResult",
         "asset_by_id",
