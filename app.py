@@ -1,10 +1,20 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+import sys
+from collections.abc import Mapping, MutableMapping, Sequence
+from dataclasses import fields
+from pathlib import Path
 from typing import Any, Optional
 
 import pandas as pd
 import streamlit as st
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+SRC_PATH = PROJECT_ROOT / "src"
+if SRC_PATH.exists():
+    src_path_text = str(SRC_PATH)
+    if src_path_text not in sys.path:
+        sys.path.insert(0, src_path_text)
 
 from qc_monte_carlo import charts, models, portfolio, simulation, styles
 
@@ -86,6 +96,55 @@ def editor_data_to_rows(data: Any) -> list[dict[str, Any]]:
     return rows
 
 
+def _row_weight(value: Any) -> float:
+    if value is None or pd.isna(value):
+        return 0.0
+    return float(value or 0.0)
+
+
+def snapshot_allocation_rows(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "asset_id": str(row.get("asset_id", "") or ""),
+            "weight_pct": _row_weight(row.get("weight_pct", 0.0)),
+        }
+        for row in rows
+    ]
+
+
+def allocation_signature(rows: Sequence[Mapping[str, Any]]) -> tuple[tuple[str, float], ...]:
+    return tuple(
+        (row["asset_id"], round(float(row["weight_pct"]), 6))
+        for row in snapshot_allocation_rows(rows)
+    )
+
+
+def config_signature(config: models.SimulationConfig) -> tuple[tuple[str, Any], ...]:
+    return tuple((field.name, getattr(config, field.name)) for field in fields(config))
+
+
+def run_signature(
+    config: models.SimulationConfig,
+    rows: Sequence[Mapping[str, Any]],
+) -> tuple[tuple[tuple[str, Any], ...], tuple[tuple[str, float], ...]]:
+    return (config_signature(config), allocation_signature(rows))
+
+
+def clear_stale_run_state(
+    state: MutableMapping[str, Any],
+    current_signature: tuple[tuple[tuple[str, Any], ...], tuple[tuple[str, float], ...]],
+) -> bool:
+    latest_signature = state.get("latest_run_signature")
+    if latest_signature is None or latest_signature == current_signature:
+        return False
+
+    state["latest_result"] = None
+    state["latest_errors"] = []
+    state["latest_run_signature"] = None
+    state["latest_run_allocation_rows"] = None
+    return True
+
+
 def ensure_session_state() -> None:
     if "allocation_rows" not in st.session_state:
         st.session_state.allocation_rows = models.default_allocation_rows()
@@ -93,6 +152,10 @@ def ensure_session_state() -> None:
         st.session_state.latest_result = None
     if "latest_errors" not in st.session_state:
         st.session_state.latest_errors = []
+    if "latest_run_signature" not in st.session_state:
+        st.session_state.latest_run_signature = None
+    if "latest_run_allocation_rows" not in st.session_state:
+        st.session_state.latest_run_allocation_rows = None
 
 
 def _select_value(label: str, mapping: Mapping[str, Any], value: Any, key: str) -> Any:
@@ -397,8 +460,14 @@ def render_results(
     allocation_rows: Sequence[Mapping[str, Any]],
     run_requested: bool,
 ) -> None:
+    current_signature = run_signature(config, allocation_rows)
+    if not run_requested:
+        clear_stale_run_state(st.session_state, current_signature)
+
     if run_requested:
         errors = portfolio.validate_inputs(config, [dict(row) for row in allocation_rows])
+        st.session_state.latest_run_signature = current_signature
+        st.session_state.latest_run_allocation_rows = snapshot_allocation_rows(allocation_rows)
         st.session_state.latest_errors = errors
         if errors:
             st.session_state.latest_result = None
@@ -422,7 +491,10 @@ def render_results(
     st.plotly_chart(charts.build_fan_chart(result), use_container_width=True)
     _render_kpis(result)
     st.plotly_chart(charts.build_terminal_distribution(result), use_container_width=True)
-    _render_inspection_checklist(result.config, allocation_rows)
+    run_rows = st.session_state.latest_run_allocation_rows or snapshot_allocation_rows(
+        allocation_rows
+    )
+    _render_inspection_checklist(result.config, run_rows)
 
 
 def main() -> None:
