@@ -148,6 +148,8 @@ kbd,
 }
 
 .stButton > button,
+[data-testid="stBaseButton-secondary"],
+[data-testid="stBaseButton-primary"],
 [data-testid="baseButton-secondary"],
 [data-testid="baseButton-primary"] {
   min-height: 2.5rem;
@@ -162,12 +164,15 @@ kbd,
     color 120ms ease;
 }
 
+[data-testid="stBaseButton-primary"],
 [data-testid="baseButton-primary"] {
   background: var(--qc-primary);
   border: 1px solid var(--qc-primary);
   color: #000000;
 }
 
+[data-testid="stBaseButton-primary"]:hover,
+[data-testid="stBaseButton-primary"]:focus,
 [data-testid="baseButton-primary"]:hover,
 [data-testid="baseButton-primary"]:focus {
   background: var(--qc-primary-variant);
@@ -175,15 +180,17 @@ kbd,
   color: #000000;
 }
 
+[data-testid="stBaseButton-secondary"],
 [data-testid="baseButton-secondary"],
-.stButton > button:not([data-testid="baseButton-primary"]) {
+.stButton > button:not([data-testid="stBaseButton-primary"]):not([data-testid="baseButton-primary"]) {
   background: var(--qc-surface-2);
   border: 1px solid var(--qc-border-strong);
   color: var(--qc-primary);
 }
 
+[data-testid="stBaseButton-secondary"]:hover,
 [data-testid="baseButton-secondary"]:hover,
-.stButton > button:not([data-testid="baseButton-primary"]):hover {
+.stButton > button:not([data-testid="stBaseButton-primary"]):not([data-testid="baseButton-primary"]):hover {
   background: var(--qc-surface-3);
   border-color: var(--qc-green-border);
   color: var(--qc-primary);
@@ -327,18 +334,6 @@ kbd,
   background: var(--qc-surface-2);
   border: 1px solid var(--qc-border-strong);
   color: var(--qc-text-high);
-}
-
-[data-testid="stAlert"][kind="info"] {
-  border-color: var(--qc-secondary);
-}
-
-[data-testid="stAlert"][kind="warning"] {
-  border-color: var(--qc-warning);
-}
-
-[data-testid="stAlert"][kind="error"] {
-  border-color: var(--qc-error);
 }
 
 .stCaption,

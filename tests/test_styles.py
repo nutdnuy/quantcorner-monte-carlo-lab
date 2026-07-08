@@ -36,6 +36,27 @@ def test_quantcorner_css_targets_streamlit_metrics() -> None:
     assert '[data-testid="stMetricValue"]' in css
 
 
+def test_quantcorner_css_targets_current_streamlit_button_hooks() -> None:
+    css = _css()
+    safe_secondary_fallback = (
+        '.stButton > button:not([data-testid="stBaseButton-primary"])'
+        ':not([data-testid="baseButton-primary"])'
+    )
+
+    assert '[data-testid="stBaseButton-primary"]' in css
+    assert '[data-testid="stBaseButton-secondary"]' in css
+    assert safe_secondary_fallback in css
+    assert '.stButton > button:not([data-testid="baseButton-primary"]) {' not in css
+    assert '.stButton > button:not([data-testid="baseButton-primary"]):hover' not in css
+
+
+def test_quantcorner_css_uses_generic_streamlit_alert_styling() -> None:
+    css = _css()
+
+    assert '[data-testid="stAlert"]' in css
+    assert '[data-testid="stAlert"][kind=' not in css
+
+
 def test_quantcorner_css_targets_streamlit_dataframe_and_data_editor() -> None:
     css = _css()
 
