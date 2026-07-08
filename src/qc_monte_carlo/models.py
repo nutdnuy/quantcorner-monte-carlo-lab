@@ -1,6 +1,32 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
+
+
+__all__ = [
+    "ASSET_OPTIONS",
+    "ASSET_UNIVERSE",
+    "CASHFLOW_MODES",
+    "DEFAULT_ALLOCATION_ROWS",
+    "FREQUENCIES",
+    "INFLATION_MODELS",
+    "INTERVALS",
+    "PORTFOLIO_TYPES",
+    "REBALANCING",
+    "SEQUENCE_RISK",
+    "SIMULATION_MODELS",
+    "TAX_TREATMENTS",
+    "TIME_SERIES_MODELS",
+    "YES_NO",
+    "AssetClass",
+    "SimulationConfig",
+    "SimulationResult",
+    "asset_by_id",
+    "asset_options",
+    "default_allocation_rows",
+]
 
 
 @dataclass(frozen=True)
@@ -40,8 +66,8 @@ class SimulationConfig:
 @dataclass(frozen=True)
 class SimulationResult:
     config: SimulationConfig
-    bands: list[dict[str, float]]
-    terminal: list[float]
+    bands: tuple[dict[str, float], ...]
+    terminal: tuple[float, ...]
     survival_rate: float
     median_terminal: float
     p10_terminal: float
@@ -51,8 +77,12 @@ class SimulationResult:
     median_drawdown: float
     max_y: float
 
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "bands", tuple(dict(row) for row in self.bands))
+        object.__setattr__(self, "terminal", tuple(self.terminal))
 
-ASSET_UNIVERSE: list[AssetClass] = [
+
+ASSET_UNIVERSE: tuple[AssetClass, ...] = (
     AssetClass("us_stock", "Total Stock Market (US)", "#69f0ae", "equity", 0.074, 0.165),
     AssetClass("intl_stock", "International Stocks", "#03dac6", "equity", 0.064, 0.180),
     AssetClass("em_stock", "Emerging Markets", "#81d4fa", "equity", 0.071, 0.235),
@@ -63,83 +93,112 @@ ASSET_UNIVERSE: list[AssetClass] = [
     AssetClass("gold", "Gold", "#ffd166", "real_asset", 0.035, 0.180),
     AssetClass("commodities", "Commodities", "#ff8a65", "real_asset", 0.038, 0.210),
     AssetClass("cash", "Cash / T-Bills", "#cfd8dc", "cash", 0.024, 0.012),
-]
+)
 
-DEFAULT_ALLOCATION_ROWS: list[dict[str, float | str]] = [
-    {"asset_id": "us_stock", "weight_pct": 60.0},
-    {"asset_id": "treasury_notes", "weight_pct": 40.0},
-    {"asset_id": "", "weight_pct": 0.0},
-    {"asset_id": "", "weight_pct": 0.0},
-    {"asset_id": "", "weight_pct": 0.0},
-]
+ASSET_OPTIONS: Mapping[str, str] = MappingProxyType(
+    {asset.name: asset.id for asset in ASSET_UNIVERSE}
+)
 
-PORTFOLIO_TYPES = {
-    "Asset Classes": "asset_classes",
-    "Fund / ETF tickers (mock)": "fund_tickers",
-    "Custom forecasts (mock)": "custom_forecasts",
-}
+DEFAULT_ALLOCATION_ROWS: tuple[Mapping[str, float | str], ...] = tuple(
+    MappingProxyType(row)
+    for row in (
+        {"asset_id": "us_stock", "weight_pct": 60.0},
+        {"asset_id": "treasury_notes", "weight_pct": 40.0},
+        {"asset_id": "", "weight_pct": 0.0},
+        {"asset_id": "", "weight_pct": 0.0},
+        {"asset_id": "", "weight_pct": 0.0},
+    )
+)
 
-CASHFLOW_MODES = {
-    "Withdraw fixed amount periodically": "withdraw",
-    "Contribute fixed amount periodically": "contribute",
-    "No external cashflows": "none",
-}
+PORTFOLIO_TYPES: Mapping[str, str] = MappingProxyType(
+    {
+        "Asset Classes": "asset_classes",
+        "Fund / ETF tickers (mock)": "fund_tickers",
+        "Custom forecasts (mock)": "custom_forecasts",
+    }
+)
 
-FREQUENCIES = {
-    "Annually": "annually",
-    "Quarterly": "quarterly",
-    "Monthly": "monthly",
-}
+CASHFLOW_MODES: Mapping[str, str] = MappingProxyType(
+    {
+        "Withdraw fixed amount periodically": "withdraw",
+        "Contribute fixed amount periodically": "contribute",
+        "No external cashflows": "none",
+    }
+)
 
-TAX_TREATMENTS = {
-    "Pre-tax Returns": "pretax",
-    "After-tax return drag": "aftertax",
-}
+FREQUENCIES: Mapping[str, str] = MappingProxyType(
+    {
+        "Annually": "annually",
+        "Quarterly": "quarterly",
+        "Monthly": "monthly",
+    }
+)
 
-SIMULATION_MODELS = {
-    "Forecasted Returns": "forecasted",
-    "Historical-like Returns": "historical",
-    "Conservative Stress": "stress",
-    "High Volatility": "highvol",
-}
+TAX_TREATMENTS: Mapping[str, str] = MappingProxyType(
+    {
+        "Pre-tax Returns": "pretax",
+        "After-tax return drag": "aftertax",
+    }
+)
 
-TIME_SERIES_MODELS = {
-    "Normal Returns": "normal",
-    "Fat-tail Returns": "fat_tails",
-    "Bootstrap-like Regime": "bootstrap",
-}
+SIMULATION_MODELS: Mapping[str, str] = MappingProxyType(
+    {
+        "Forecasted Returns": "forecasted",
+        "Historical-like Returns": "historical",
+        "Conservative Stress": "stress",
+        "High Volatility": "highvol",
+    }
+)
 
-YES_NO = {
-    "Yes": True,
-    "No": False,
-}
+TIME_SERIES_MODELS: Mapping[str, str] = MappingProxyType(
+    {
+        "Normal Returns": "normal",
+        "Fat-tail Returns": "fat_tails",
+        "Bootstrap-like Regime": "bootstrap",
+    }
+)
 
-SEQUENCE_RISK = {
-    "No Adjustments": "none",
-    "Early bear market": "early_bear",
-    "Late bear market": "late_bear",
-    "Random shock years": "random_shock",
-}
+YES_NO: Mapping[str, bool] = MappingProxyType(
+    {
+        "Yes": True,
+        "No": False,
+    }
+)
 
-INFLATION_MODELS = {
-    "Historical Inflation": "historical",
-    "Fixed Inflation Rate": "fixed",
-    "No Inflation": "none",
-}
+SEQUENCE_RISK: Mapping[str, str] = MappingProxyType(
+    {
+        "No Adjustments": "none",
+        "Early bear market": "early_bear",
+        "Late bear market": "late_bear",
+        "Random shock years": "random_shock",
+    }
+)
 
-REBALANCING = {
-    "Rebalance annually": "annual",
-    "Rebalance quarterly": "quarterly",
-    "Rebalance at 5% drift": "threshold",
-    "Never rebalance": "never",
-}
+INFLATION_MODELS: Mapping[str, str] = MappingProxyType(
+    {
+        "Historical Inflation": "historical",
+        "Fixed Inflation Rate": "fixed",
+        "No Inflation": "none",
+    }
+)
 
-INTERVALS = {
-    "Defaults: P10-P90 / P25-P75": "defaults",
-    "Wide: P5-P95 / P20-P80": "wide",
-    "Narrow: P20-P80 / P40-P60": "narrow",
-    "Tail focus: P5-P95 / P10-P90": "tail",
-}
+REBALANCING: Mapping[str, str] = MappingProxyType(
+    {
+        "Rebalance annually": "annual",
+        "Rebalance quarterly": "quarterly",
+        "Rebalance at 5% drift": "threshold",
+        "Never rebalance": "never",
+    }
+)
+
+INTERVALS: Mapping[str, str] = MappingProxyType(
+    {
+        "Defaults: P10-P90 / P25-P75": "defaults",
+        "Wide: P5-P95 / P20-P80": "wide",
+        "Narrow: P20-P80 / P40-P60": "narrow",
+        "Tail focus: P5-P95 / P10-P90": "tail",
+    }
+)
 
 
 def asset_by_id(asset_id: str) -> AssetClass:
@@ -150,4 +209,8 @@ def asset_by_id(asset_id: str) -> AssetClass:
 
 
 def asset_options() -> dict[str, str]:
-    return {asset.name: asset.id for asset in ASSET_UNIVERSE}
+    return dict(ASSET_OPTIONS)
+
+
+def default_allocation_rows() -> list[dict[str, float | str]]:
+    return [dict(row) for row in DEFAULT_ALLOCATION_ROWS]
