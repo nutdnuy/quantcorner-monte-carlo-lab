@@ -20,6 +20,16 @@ def test_build_fan_chart_uses_interval_labels():
     assert fig.layout.plot_bgcolor == "rgba(6,10,9,0.62)"
 
 
+def test_chart_legend_sits_below_title_band_at_compact_widths():
+    result = run_simulation(SimulationConfig(paths=120, seed=7), ROWS)
+    fig = build_fan_chart(result)
+
+    assert fig.layout.legend.orientation == "h"
+    assert fig.layout.legend.yanchor == "bottom"
+    assert fig.layout.legend.y == 1.0
+    assert fig.layout.margin.t >= 72
+
+
 def test_build_terminal_distribution_has_histogram_trace():
     result = run_simulation(SimulationConfig(paths=120, seed=8), ROWS)
     fig = build_terminal_distribution(result)

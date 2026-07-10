@@ -183,6 +183,12 @@ def test_guided_step_moves_to_results_after_a_successful_run():
     assert module.guided_step(has_result=True) == 3
 
 
+def test_guided_workspace_reserves_45_percent_for_results():
+    module = load_app_module()
+
+    assert module.GUIDED_COLUMN_WIDTHS == (0.25, 0.30, 0.45)
+
+
 def test_render_stepper_marks_only_the_active_step_as_current():
     module = load_app_module()
 

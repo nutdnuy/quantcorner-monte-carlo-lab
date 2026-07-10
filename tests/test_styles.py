@@ -160,10 +160,10 @@ def test_quantcorner_css_has_guided_mobile_treatment() -> None:
     assert "overflow" in mobile_css
 
 
-def test_workspace_columns_stack_at_1100_breakpoint_with_current_hooks() -> None:
+def test_workspace_columns_stack_through_1440_with_current_hooks() -> None:
     css = _css()
-    assert "@media (max-width: 1100px)" in css
-    workspace_start = css.index("@media (max-width: 1100px)")
+    assert "@media (max-width: 1440px)" in css
+    workspace_start = css.index("@media (max-width: 1440px)")
     workspace_css = css[workspace_start : css.index("@media (max-width: 768px)")]
     desktop_css = css[:workspace_start]
 
@@ -179,8 +179,8 @@ def test_workspace_columns_stack_at_1100_breakpoint_with_current_hooks() -> None
 
 def test_nonstacked_workspace_stacks_only_narrow_plan_control_rows() -> None:
     css = _css()
-    assert "@media (min-width: 1101px)" in css
-    desktop_controls_css = css[css.index("@media (min-width: 1101px)") :]
+    assert "@media (min-width: 1441px)" in css
+    desktop_controls_css = css[css.index("@media (min-width: 1441px)") :]
 
     assert '[data-testid="stNumberInput"]' in desktop_controls_css
     assert '[data-testid="stSelectbox"]' in desktop_controls_css
@@ -188,6 +188,34 @@ def test_nonstacked_workspace_stacks_only_narrow_plan_control_rows() -> None:
     assert ":not(" in desktop_controls_css
     assert ':has(> [data-testid="stColumn"]:nth-child(3))' in desktop_controls_css
     assert "flex: 1 1 100%;" in desktop_controls_css
+
+
+def test_rendered_slider_active_parts_use_signature_green() -> None:
+    css = _css()
+    track_css = _rule_body(
+        css,
+        '[data-testid="stSlider"] [data-baseweb="slider"] > div > div',
+    )
+    value_css = _rule_body(css, '[data-testid="stSliderThumbValue"]')
+
+    assert "--qc-slider-active-filter:" in css
+    assert "filter: var(--qc-slider-active-filter);" in track_css
+    assert "color: var(--qc-primary);" in value_css
+    assert "rgb(255, 75, 75)" not in track_css
+    assert "rgb(255, 75, 75)" not in value_css
+
+
+def test_rendered_checked_checkbox_indicator_uses_signature_green() -> None:
+    css = _css()
+    checked_css = _rule_body(
+        css,
+        '[data-testid="stCheckbox"] '
+        'label[data-baseweb="checkbox"]:has(input:checked) > span',
+    )
+
+    assert "background-color: var(--qc-primary);" in checked_css
+    assert "border-color: var(--qc-primary);" in checked_css
+    assert "rgb(255, 75, 75)" not in checked_css
 
 
 def test_desktop_select_values_use_readable_compact_type() -> None:

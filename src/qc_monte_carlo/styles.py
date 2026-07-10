@@ -22,6 +22,7 @@ QUANTCORNER_CSS = """
   --qc-green-border: rgba(105, 240, 174, 0.34);
   --qc-green-hover: rgba(105, 240, 174, 0.08);
   --qc-green-focus: rgba(105, 240, 174, 0.22);
+  --qc-slider-active-filter: hue-rotate(150deg) saturate(0.48) brightness(1.75);
   --qc-teal-tint: rgba(3, 218, 198, 0.12);
   --qc-font-ui: "Inter", "IBM Plex Sans", "IBM Plex Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --qc-font-mono: "JetBrains Mono", "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
@@ -364,6 +365,19 @@ kbd,
   border-color: var(--qc-primary);
 }
 
+[data-testid="stSlider"] [data-baseweb="slider"] > div > div {
+  filter: var(--qc-slider-active-filter);
+}
+
+[data-testid="stSliderThumbValue"] {
+  color: var(--qc-primary);
+}
+
+[data-testid="stCheckbox"] label[data-baseweb="checkbox"]:has(input:checked) > span {
+  background-color: var(--qc-primary);
+  border-color: var(--qc-primary);
+}
+
 [data-testid="stMetric"] {
   min-width: 0;
   min-height: 6rem;
@@ -596,7 +610,7 @@ hr {
   border-color: var(--qc-border-subtle);
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1440px) {
   [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(3)):has(> [data-testid="stColumn"] [data-testid="stNumberInput"]) {
     flex-wrap: wrap;
     gap: 0.75rem;
@@ -610,7 +624,7 @@ hr {
   }
 }
 
-@media (min-width: 1101px) {
+@media (min-width: 1441px) {
   [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(2)):not(
       :has(> [data-testid="stColumn"]:nth-child(3))
     ):has([data-testid="stNumberInput"]),

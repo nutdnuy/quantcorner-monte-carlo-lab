@@ -46,7 +46,7 @@ def _base_layout(title: str) -> dict[str, object]:
         "legend": {
             "orientation": "h",
             "yanchor": "bottom",
-            "y": 1.02,
+            "y": 1.0,
             "xanchor": "right",
             "x": 1,
             "font": {"color": TEXT_COLOR},

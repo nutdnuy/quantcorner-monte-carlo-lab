@@ -22,6 +22,7 @@ from qc_monte_carlo import charts, models, portfolio, simulation, styles
 
 EDITOR_ASSET_COLUMN = "Asset Class"
 EDITOR_WEIGHT_COLUMN = "Weight %"
+GUIDED_COLUMN_WIDTHS = (0.25, 0.30, 0.45)
 
 
 def fmt_money(value: float) -> str:
@@ -635,7 +636,7 @@ def main() -> None:
     render_stepper(guided_step(st.session_state.latest_result is not None), stepper)
 
     plan_col, allocation_col, results_col = st.columns(
-        [0.27, 0.34, 0.39],
+        GUIDED_COLUMN_WIDTHS,
         gap="large",
     )
     with plan_col:
