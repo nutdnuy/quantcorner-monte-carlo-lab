@@ -75,6 +75,78 @@ def test_editor_data_to_rows_uses_asset_ids():
     ]
 
 
+def test_allocation_health_is_empty_without_active_assets():
+    module = load_app_module()
+
+    health = module.allocation_health(
+        [
+            {"asset_id": "", "weight_pct": 0.0},
+            {"asset_id": "us_stock", "weight_pct": 0.0},
+        ]
+    )
+
+    assert health == {
+        "state": "empty",
+        "total": 0.0,
+        "message": "Select at least one asset and assign it a positive weight.",
+    }
+
+
+def test_allocation_health_is_ready_at_editor_precision():
+    module = load_app_module()
+
+    health = module.allocation_health(
+        [
+            {"asset_id": "us_stock", "weight_pct": 60.04},
+            {"asset_id": "treasury_notes", "weight_pct": 39.96},
+        ]
+    )
+
+    assert health == {
+        "state": "ready",
+        "total": 100.0,
+        "message": "Ready to simulate. Allocation totals 100.0%.",
+    }
+
+
+def test_allocation_health_guides_under_allocation():
+    module = load_app_module()
+
+    health = module.allocation_health(
+        [{"asset_id": "us_stock", "weight_pct": 87.3}]
+    )
+
+    assert health == {
+        "state": "under",
+        "total": 87.3,
+        "message": "Add 12.7% to reach 100.0%.",
+    }
+
+
+def test_allocation_health_guides_over_allocation():
+    module = load_app_module()
+
+    health = module.allocation_health(
+        [
+            {"asset_id": "us_stock", "weight_pct": 70.0},
+            {"asset_id": "treasury_notes", "weight_pct": 35.4},
+        ]
+    )
+
+    assert health == {
+        "state": "over",
+        "total": 105.4,
+        "message": "Remove 5.4% to reach 100.0%.",
+    }
+
+
+def test_guided_step_moves_to_results_after_a_successful_run():
+    module = load_app_module()
+
+    assert module.guided_step(has_result=False) == 2
+    assert module.guided_step(has_result=True) == 3
+
+
 def test_run_signature_tracks_config_and_allocation_changes():
     module = load_app_module()
     rows = [

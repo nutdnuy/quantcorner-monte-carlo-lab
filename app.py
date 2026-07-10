@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import sys
 from collections.abc import Mapping, MutableMapping, Sequence
 from dataclasses import fields
@@ -100,6 +101,39 @@ def _row_weight(value: Any) -> float:
     if value is None or pd.isna(value):
         return 0.0
     return float(value or 0.0)
+
+
+def allocation_health(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    active_rows = portfolio.active_allocations([dict(row) for row in rows])
+    total = round(sum(_row_weight(row.get("weight_pct", 0.0)) for row in rows), 1)
+
+    if not active_rows:
+        return {
+            "state": "empty",
+            "total": total,
+            "message": "Select at least one asset and assign it a positive weight.",
+        }
+    if total == 100.0:
+        return {
+            "state": "ready",
+            "total": total,
+            "message": "Ready to simulate. Allocation totals 100.0%.",
+        }
+    if total < 100.0:
+        return {
+            "state": "under",
+            "total": total,
+            "message": f"Add {100.0 - total:.1f}% to reach 100.0%.",
+        }
+    return {
+        "state": "over",
+        "total": total,
+        "message": f"Remove {total - 100.0:.1f}% to reach 100.0%.",
+    }
+
+
+def guided_step(has_result: bool) -> int:
+    return 3 if has_result else 2
 
 
 def snapshot_allocation_rows(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
@@ -315,11 +349,33 @@ def build_config(
     )
 
 
-def render_controls() -> tuple[models.SimulationConfig, list[dict[str, Any]], bool]:
-    ensure_session_state()
+def render_stepper(current_step: int, container: Any = st) -> None:
+    steps = ((1, "Plan inputs"), (2, "Asset allocation"), (3, "Simulation results"))
+    rendered_steps: list[str] = []
+    for number, label in steps:
+        classes = ["qc-step"]
+        if number == current_step:
+            classes.append("qc-step--active")
+        elif number < current_step:
+            classes.append("qc-step--done")
+        rendered_steps.append(
+            f'<div class="{" ".join(classes)}">'
+            f'<span class="qc-step__number">{number}</span>'
+            f'<span class="qc-step__label">{html.escape(label)}</span>'
+            "</div>"
+        )
+    container.markdown(
+        '<nav class="qc-stepper" aria-label="Simulation progress">'
+        + "".join(rendered_steps)
+        + "</nav>",
+        unsafe_allow_html=True,
+    )
+
+
+def render_plan_inputs() -> models.SimulationConfig:
     defaults = models.SimulationConfig()
 
-    st.subheader("Scenario")
+    st.subheader("Plan inputs")
     amount_col, cashflow_col = st.columns(2)
     initial_amount = amount_col.number_input(
         "Initial amount",
@@ -371,7 +427,25 @@ def render_controls() -> tuple[models.SimulationConfig, list[dict[str, Any]], bo
             cashflow_frequency=cashflow_frequency,
         )
 
+    return config
+
+
+def _render_allocation_health(rows: Sequence[Mapping[str, Any]]) -> None:
+    health = allocation_health(rows)
+    state = health["state"]
+    st.markdown(
+        f'<div class="qc-health qc-health--{state}" role="status">'
+        f'<span class="qc-health__label">{html.escape(str(state).title())}</span>'
+        f'<strong>{health["total"]:.1f}%</strong>'
+        f'<p>{html.escape(str(health["message"]))}</p>'
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+
+def render_allocation_builder() -> tuple[list[dict[str, Any]], bool]:
     st.subheader("Asset allocation")
+
     editor_frame = pd.DataFrame(rows_to_editor_data(st.session_state.allocation_rows))
     edited_data = st.data_editor(
         editor_frame,
@@ -395,41 +469,39 @@ def render_controls() -> tuple[models.SimulationConfig, list[dict[str, Any]], bo
         key="allocation_editor",
     )
     st.session_state.allocation_rows = editor_data_to_rows(edited_data)
+    _render_allocation_health(st.session_state.allocation_rows)
 
-    total_allocation = sum(
-        float(row.get("weight_pct", 0.0) or 0.0)
-        for row in st.session_state.allocation_rows
-    )
-    st.metric("Total allocation", f"{total_allocation:.1f}%")
-
-    add_col, normalize_col, run_col = st.columns(3)
-    if add_col.button("ADD ASSET", use_container_width=True):
+    add_col, normalize_col = st.columns(2)
+    if add_col.button("Add asset", use_container_width=True, key="add_asset"):
         st.session_state.allocation_rows = [
             dict(row) for row in st.session_state.allocation_rows
         ] + [{"asset_id": "", "weight_pct": 0.0}]
         st.rerun()
-    if normalize_col.button("NORMALIZE", use_container_width=True):
+    if normalize_col.button(
+        "Normalize",
+        use_container_width=True,
+        key="normalize_allocation",
+    ):
         st.session_state.allocation_rows = portfolio.normalize_allocations(
             st.session_state.allocation_rows
         )
         st.rerun()
-    run_requested = run_col.button("RUN", type="primary", use_container_width=True)
+    run_requested = st.button(
+        "Run simulation",
+        type="primary",
+        use_container_width=True,
+        key="run_simulation",
+    )
 
-    return config, st.session_state.allocation_rows, run_requested
+    return st.session_state.allocation_rows, run_requested
 
 
 def _render_kpis(result: models.SimulationResult) -> None:
     kpi_1, kpi_2, kpi_3, kpi_4 = st.columns(4)
-    kpi_1.metric("Survival rate", fmt_pct(result.survival_rate))
-    kpi_2.metric("Median ending value", fmt_money(result.median_terminal))
-    kpi_3.metric("P10 ending value", fmt_money(result.p10_terminal))
-    kpi_4.metric("P90 ending value", fmt_money(result.p90_terminal))
-
-    risk_1, risk_2, risk_3 = st.columns(3)
-    risk_1.metric("Tail value P5", fmt_money(result.tail_value))
-    risk_2.metric("Median drawdown", fmt_pct(result.median_drawdown))
-    failure = "None" if result.median_failure is None else f"Year {result.median_failure:.0f}"
-    risk_3.metric("Median failure", failure)
+    kpi_1.metric("Survival", fmt_pct(result.survival_rate))
+    kpi_2.metric("Median", fmt_money(result.median_terminal))
+    kpi_3.metric("P10", fmt_money(result.p10_terminal))
+    kpi_4.metric("P90", fmt_money(result.p90_terminal))
 
 
 def _render_inspection_checklist(
@@ -460,6 +532,7 @@ def render_results(
     allocation_rows: Sequence[Mapping[str, Any]],
     run_requested: bool,
 ) -> None:
+    st.subheader("Simulation results")
     current_signature = run_signature(config, allocation_rows)
     if not run_requested:
         clear_stale_run_state(st.session_state, current_signature)
@@ -485,16 +558,31 @@ def render_results(
 
     result = st.session_state.latest_result
     if result is None:
-        st.info("Set the scenario and run the simulation to inspect the portfolio paths.")
+        st.markdown(
+            """
+<section class="qc-empty-state" aria-labelledby="qc-empty-state-title">
+  <span>Step 3</span>
+  <h3 id="qc-empty-state-title">Results will appear here</h3>
+  <p>Review the allocation, then run the simulation.</p>
+</section>
+""",
+            unsafe_allow_html=True,
+        )
         return
 
-    st.plotly_chart(charts.build_fan_chart(result), use_container_width=True)
     _render_kpis(result)
-    st.plotly_chart(charts.build_terminal_distribution(result), use_container_width=True)
-    run_rows = st.session_state.latest_run_allocation_rows or snapshot_allocation_rows(
-        allocation_rows
-    )
-    _render_inspection_checklist(result.config, run_rows)
+    st.plotly_chart(charts.build_fan_chart(result), use_container_width=True)
+    with st.expander("More risk details", expanded=False):
+        risk_1, risk_2, risk_3 = st.columns(3)
+        risk_1.metric("Tail value", fmt_money(result.tail_value))
+        risk_2.metric("Median drawdown", fmt_pct(result.median_drawdown))
+        failure = "None" if result.median_failure is None else f"Year {result.median_failure:.0f}"
+        risk_3.metric("Median failure", failure)
+        st.plotly_chart(charts.build_terminal_distribution(result), use_container_width=True)
+        run_rows = st.session_state.latest_run_allocation_rows or snapshot_allocation_rows(
+            allocation_rows
+        )
+        _render_inspection_checklist(result.config, run_rows)
 
 
 def main() -> None:
@@ -515,11 +603,21 @@ def main() -> None:
         unsafe_allow_html=True,
     )
 
-    controls_col, results_col = st.columns([0.38, 0.62], gap="large")
-    with controls_col:
-        config, allocation_rows, run_requested = render_controls()
+    stepper = st.empty()
+    render_stepper(guided_step(st.session_state.latest_result is not None), stepper)
+
+    plan_col, allocation_col, results_col = st.columns(
+        [0.27, 0.34, 0.39],
+        gap="large",
+    )
+    with plan_col:
+        config = render_plan_inputs()
+    with allocation_col:
+        allocation_rows, run_requested = render_allocation_builder()
     with results_col:
         render_results(config, allocation_rows, run_requested)
+
+    render_stepper(guided_step(st.session_state.latest_result is not None), stepper)
 
     st.caption(
         "Research tool only. Outputs are scenario simulations based on assumptions, "
