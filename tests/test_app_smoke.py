@@ -3,6 +3,8 @@ import importlib.util
 import os
 import subprocess
 import sys
+from types import SimpleNamespace
+from xml.etree import ElementTree
 
 import pandas as pd
 
@@ -109,6 +111,40 @@ def test_allocation_health_is_ready_at_editor_precision():
     }
 
 
+def test_allocation_health_rejects_blank_positive_weight_rows():
+    module = load_app_module()
+
+    health = module.allocation_health(
+        [
+            {"asset_id": "us_stock", "weight_pct": 60.0},
+            {"asset_id": "", "weight_pct": 40.0},
+        ]
+    )
+
+    assert health == {
+        "state": "invalid",
+        "total": 100.0,
+        "message": "Choose an asset class for every positive-weight row.",
+    }
+
+
+def test_allocation_health_rejects_duplicate_assets():
+    module = load_app_module()
+
+    health = module.allocation_health(
+        [
+            {"asset_id": "us_stock", "weight_pct": 60.0},
+            {"asset_id": "us_stock", "weight_pct": 40.0},
+        ]
+    )
+
+    assert health == {
+        "state": "invalid",
+        "total": 100.0,
+        "message": "Duplicate asset class: Total Stock Market (US).",
+    }
+
+
 def test_allocation_health_guides_under_allocation():
     module = load_app_module()
 
@@ -145,6 +181,84 @@ def test_guided_step_moves_to_results_after_a_successful_run():
 
     assert module.guided_step(has_result=False) == 2
     assert module.guided_step(has_result=True) == 3
+
+
+def test_render_stepper_marks_only_the_active_step_as_current():
+    module = load_app_module()
+
+    class MarkdownRecorder:
+        def markdown(self, value, **kwargs):
+            self.value = value
+            self.kwargs = kwargs
+
+    recorder = MarkdownRecorder()
+    module.render_stepper(2, recorder)
+    root = ElementTree.fromstring(recorder.value)
+    steps = root.findall("div")
+    active_steps = [step for step in steps if "qc-step--active" in step.attrib["class"]]
+
+    assert recorder.kwargs == {"unsafe_allow_html": True}
+    assert len(active_steps) == 1
+    assert active_steps[0].attrib["aria-current"] == "step"
+    assert all(
+        "aria-current" not in step.attrib
+        for step in steps
+        if step not in active_steps
+    )
+
+
+def test_result_kpis_use_explicit_financial_labels(monkeypatch):
+    module = load_app_module()
+    recorded_labels = []
+
+    class MetricRecorder:
+        def metric(self, label, value):
+            recorded_labels.append(label)
+
+    monkeypatch.setattr(
+        module.st,
+        "columns",
+        lambda count: [MetricRecorder() for _ in range(count)],
+    )
+    result = SimpleNamespace(
+        survival_rate=0.9,
+        median_terminal=1_000_000.0,
+        p10_terminal=500_000.0,
+        p90_terminal=2_000_000.0,
+    )
+
+    module._render_kpis(result)
+
+    assert recorded_labels == [
+        "Survival",
+        "Median ending value",
+        "P10 ending value",
+        "P90 ending value",
+    ]
+
+
+def test_risk_kpis_identify_tail_percentile(monkeypatch):
+    module = load_app_module()
+    recorded_labels = []
+
+    class MetricRecorder:
+        def metric(self, label, value):
+            recorded_labels.append(label)
+
+    monkeypatch.setattr(
+        module.st,
+        "columns",
+        lambda count: [MetricRecorder() for _ in range(count)],
+    )
+    result = SimpleNamespace(
+        tail_value=250_000.0,
+        median_drawdown=-0.2,
+        median_failure=None,
+    )
+
+    module._render_risk_kpis(result)
+
+    assert recorded_labels == ["Tail value P5", "Median drawdown", "Median failure"]
 
 
 def test_run_signature_tracks_config_and_allocation_changes():

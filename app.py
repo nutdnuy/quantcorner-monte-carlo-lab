@@ -104,7 +104,8 @@ def _row_weight(value: Any) -> float:
 
 
 def allocation_health(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    active_rows = portfolio.active_allocations([dict(row) for row in rows])
+    copied_rows = [dict(row) for row in rows]
+    active_rows = portfolio.active_allocations(copied_rows)
     total = round(sum(_row_weight(row.get("weight_pct", 0.0)) for row in rows), 1)
 
     if not active_rows:
@@ -112,6 +113,23 @@ def allocation_health(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             "state": "empty",
             "total": total,
             "message": "Select at least one asset and assign it a positive weight.",
+        }
+
+    allocation_error_prefixes = (
+        "Choose an asset class for every positive-weight row.",
+        "Unknown asset class:",
+        "Duplicate asset class:",
+    )
+    allocation_errors = [
+        error
+        for error in portfolio.validate_inputs(models.SimulationConfig(), copied_rows)
+        if error.startswith(allocation_error_prefixes)
+    ]
+    if allocation_errors:
+        return {
+            "state": "invalid",
+            "total": total,
+            "message": allocation_errors[0],
         }
     if total == 100.0:
         return {
@@ -354,12 +372,14 @@ def render_stepper(current_step: int, container: Any = st) -> None:
     rendered_steps: list[str] = []
     for number, label in steps:
         classes = ["qc-step"]
+        current_attribute = ""
         if number == current_step:
             classes.append("qc-step--active")
+            current_attribute = ' aria-current="step"'
         elif number < current_step:
             classes.append("qc-step--done")
         rendered_steps.append(
-            f'<div class="{" ".join(classes)}">'
+            f'<div class="{" ".join(classes)}"{current_attribute}>'
             f'<span class="qc-step__number">{number}</span>'
             f'<span class="qc-step__label">{html.escape(label)}</span>'
             "</div>"
@@ -499,9 +519,21 @@ def render_allocation_builder() -> tuple[list[dict[str, Any]], bool]:
 def _render_kpis(result: models.SimulationResult) -> None:
     kpi_1, kpi_2, kpi_3, kpi_4 = st.columns(4)
     kpi_1.metric("Survival", fmt_pct(result.survival_rate))
-    kpi_2.metric("Median", fmt_money(result.median_terminal))
-    kpi_3.metric("P10", fmt_money(result.p10_terminal))
-    kpi_4.metric("P90", fmt_money(result.p90_terminal))
+    kpi_2.metric("Median ending value", fmt_money(result.median_terminal))
+    kpi_3.metric("P10 ending value", fmt_money(result.p10_terminal))
+    kpi_4.metric("P90 ending value", fmt_money(result.p90_terminal))
+
+
+def _render_risk_kpis(result: models.SimulationResult) -> None:
+    risk_1, risk_2, risk_3 = st.columns(3)
+    risk_1.metric("Tail value P5", fmt_money(result.tail_value))
+    risk_2.metric("Median drawdown", fmt_pct(result.median_drawdown))
+    failure = (
+        "None"
+        if result.median_failure is None
+        else f"Year {result.median_failure:.0f}"
+    )
+    risk_3.metric("Median failure", failure)
 
 
 def _render_inspection_checklist(
@@ -573,11 +605,7 @@ def render_results(
     _render_kpis(result)
     st.plotly_chart(charts.build_fan_chart(result), use_container_width=True)
     with st.expander("More risk details", expanded=False):
-        risk_1, risk_2, risk_3 = st.columns(3)
-        risk_1.metric("Tail value", fmt_money(result.tail_value))
-        risk_2.metric("Median drawdown", fmt_pct(result.median_drawdown))
-        failure = "None" if result.median_failure is None else f"Year {result.median_failure:.0f}"
-        risk_3.metric("Median failure", failure)
+        _render_risk_kpis(result)
         st.plotly_chart(charts.build_terminal_distribution(result), use_container_width=True)
         run_rows = st.session_state.latest_run_allocation_rows or snapshot_allocation_rows(
             allocation_rows
