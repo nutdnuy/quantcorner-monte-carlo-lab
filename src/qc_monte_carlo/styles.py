@@ -33,9 +33,7 @@ html,
 body,
 .stApp,
 [data-testid="stAppViewContainer"] {
-  background:
-    radial-gradient(circle at top left, rgba(6, 10, 9, 0.55), transparent 36rem),
-    var(--qc-bg);
+  background: var(--qc-bg);
   color: var(--qc-text-high);
   font-family: var(--qc-font-ui);
 }
@@ -65,7 +63,7 @@ body,
 [data-testid="stMainBlockContainer"],
 .block-container {
   max-width: 1440px;
-  padding-top: 2rem;
+  padding-top: 1.5rem;
   padding-bottom: 2.5rem;
 }
 
@@ -116,8 +114,8 @@ kbd,
 .qc-hero h1 {
   margin: 0;
   color: var(--qc-text-high);
-  font-size: clamp(2rem, 4vw, 3.25rem);
-  line-height: 1.08;
+  font-size: 2.25rem;
+  line-height: 1.15;
   font-weight: 700;
 }
 
@@ -127,6 +125,97 @@ kbd,
   color: var(--qc-text-medium);
   font-size: 1rem;
   line-height: 1.55;
+}
+
+.qc-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  max-width: 100%;
+  margin: 0 0 1.5rem;
+  padding: 0.5rem;
+  overflow: hidden;
+  background: var(--qc-surface-1);
+  border: 1px solid var(--qc-border-subtle);
+  border-radius: var(--qc-radius-md);
+}
+
+.qc-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  color: var(--qc-text-medium);
+  border: 1px solid transparent;
+  border-radius: var(--qc-radius-sm);
+}
+
+.qc-step__number {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--qc-text-medium);
+  background: var(--qc-surface-3);
+  border: 1px solid var(--qc-border-strong);
+  border-radius: var(--qc-radius-sm);
+  font-family: var(--qc-font-mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.qc-step__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.qc-step--active {
+  color: var(--qc-text-high);
+  background: var(--qc-green-hover);
+  border-color: var(--qc-green-border);
+}
+
+.qc-step--active .qc-step__number {
+  color: #000000;
+  background: var(--qc-primary);
+  border-color: var(--qc-primary);
+}
+
+.qc-step--done {
+  color: var(--qc-primary);
+}
+
+.qc-step--done .qc-step__number {
+  color: var(--qc-primary);
+  background: var(--qc-green-hover);
+  border-color: var(--qc-green-border);
+}
+
+[data-testid="stHorizontalBlock"] {
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+[data-testid="stHorizontalBlock"] > [data-testid="column"] {
+  min-width: 0;
+}
+
+[data-testid="column"] h3,
+[data-testid="column"] [data-testid="stMarkdownContainer"] h3 {
+  margin: 0 0 1rem;
+  padding: 0 0 0.625rem;
+  border-bottom: 1px solid var(--qc-border-subtle);
+  font-size: 1rem;
+  line-height: 1.4;
 }
 
 [data-testid="column"] > div,
@@ -161,7 +250,21 @@ kbd,
   transition:
     background-color 120ms ease,
     border-color 120ms ease,
-    color 120ms ease;
+    color 120ms ease,
+    transform 80ms ease;
+}
+
+:where(button, a, input, textarea, select, [role="button"], [role="slider"]):focus-visible {
+  outline: 2px solid var(--qc-primary);
+  outline-offset: 2px;
+}
+
+.stButton > button:active,
+[data-testid="stBaseButton-secondary"]:active,
+[data-testid="stBaseButton-primary"]:active,
+[data-testid="baseButton-secondary"]:active,
+[data-testid="baseButton-primary"]:active {
+  transform: translateY(1px);
 }
 
 [data-testid="stBaseButton-primary"],
@@ -217,6 +320,14 @@ kbd,
   color: var(--qc-text-high);
 }
 
+[data-testid="stNumberInput"] input {
+  font-family: var(--qc-font-mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  padding-left: 0.5rem;
+  padding-right: 0.25rem;
+}
+
 [data-baseweb="select"] > div:focus-within,
 [data-baseweb="input"] > div:focus-within,
 [data-baseweb="textarea"] > div:focus-within,
@@ -241,8 +352,10 @@ kbd,
 }
 
 [data-testid="stMetric"] {
-  min-height: 7rem;
-  padding: 1rem;
+  min-width: 0;
+  min-height: 6rem;
+  padding: 0.75rem;
+  overflow: hidden;
   background: var(--qc-surface-1);
   border: 1px solid var(--qc-border-subtle);
   border-radius: var(--qc-radius-md);
@@ -252,7 +365,10 @@ kbd,
 [data-testid="stMetricLabel"] p {
   color: var(--qc-text-medium);
   font-family: var(--qc-font-ui);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 [data-testid="stMetricValue"],
@@ -260,7 +376,10 @@ kbd,
   color: var(--qc-text-high);
   font-family: var(--qc-font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: clamp(1.55rem, 2.2vw, 2.4rem);
+  font-size: 1.125rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  white-space: normal;
   font-weight: 650;
 }
 
@@ -274,6 +393,8 @@ kbd,
 [data-testid="stDataEditor"],
 .stDataFrame,
 .stDataEditor {
+  width: 100%;
+  max-width: 100%;
   overflow: hidden;
   background: var(--qc-surface-1);
   border: 1px solid var(--qc-border-subtle);
@@ -289,6 +410,7 @@ kbd,
   background: var(--qc-surface-1);
   color: var(--qc-text-high);
   font-family: var(--qc-font-ui);
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -316,6 +438,13 @@ kbd,
   font-family: var(--qc-font-ui);
 }
 
+[data-testid="stDataEditor"] [role="gridcell"],
+.stDataEditor [role="gridcell"],
+.glideDataEditor .gdg-cell,
+.gdg-cell {
+  min-height: 2.25rem;
+}
+
 [data-testid="stDataFrame"] [role="row"]:hover,
 [data-testid="stDataEditor"] [role="row"]:hover,
 .stDataFrame [role="row"]:hover,
@@ -334,6 +463,108 @@ kbd,
   background: var(--qc-surface-2);
   border: 1px solid var(--qc-border-strong);
   color: var(--qc-text-high);
+}
+
+.qc-health {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin: 0.75rem 0 1rem;
+  padding: 0.75rem 0.875rem;
+  background: var(--qc-surface-2);
+  border: 1px solid var(--qc-border-subtle);
+  border-left: 3px solid var(--qc-warning);
+  border-radius: var(--qc-radius-sm);
+}
+
+.qc-health__label {
+  color: var(--qc-text-medium);
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.qc-health strong {
+  color: var(--qc-warning);
+  font-family: var(--qc-font-mono);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.qc-health p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--qc-text-medium);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.qc-health--ready {
+  background: var(--qc-green-hover);
+  border-color: var(--qc-green-border);
+  border-left-color: var(--qc-primary);
+}
+
+.qc-health--ready .qc-health__label,
+.qc-health--ready strong {
+  color: var(--qc-primary);
+}
+
+.qc-health--under,
+.qc-health--over {
+  border-left-color: var(--qc-warning);
+}
+
+.qc-health--invalid,
+.qc-health--empty {
+  border-left-color: var(--qc-error);
+}
+
+.qc-health--invalid .qc-health__label,
+.qc-health--invalid strong,
+.qc-health--empty .qc-health__label,
+.qc-health--empty strong {
+  color: var(--qc-error);
+}
+
+.qc-empty-state {
+  display: grid;
+  align-content: center;
+  min-height: 15rem;
+  padding: 2rem 1.5rem;
+  background: var(--qc-surface-1);
+  border: 1px dashed var(--qc-border-strong);
+  border-radius: var(--qc-radius-md);
+  text-align: center;
+}
+
+.qc-empty-state > span {
+  color: var(--qc-primary);
+  font-family: var(--qc-font-mono);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.qc-empty-state h3 {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--qc-text-high);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.qc-empty-state p {
+  max-width: 24rem;
+  margin: 0.5rem auto 0;
+  color: var(--qc-text-medium);
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
 .stCaption,
@@ -365,8 +596,48 @@ hr {
     margin-bottom: 1rem;
   }
 
+  .qc-hero h1 {
+    font-size: 1.75rem;
+  }
+
+  .qc-stepper {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+    margin-bottom: 1rem;
+    overflow: hidden;
+  }
+
+  .qc-step {
+    min-height: 2.25rem;
+    padding: 0.375rem 0.5rem;
+  }
+
+  [data-testid="stHorizontalBlock"] {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
   [data-testid="stMetric"] {
     min-height: auto;
+  }
+
+  [data-testid="stDataFrame"],
+  [data-testid="stDataEditor"],
+  .stDataFrame,
+  .stDataEditor {
+    max-width: 100%;
+    overflow: auto;
+  }
+
+  .qc-empty-state {
+    min-height: 11rem;
+    padding: 1.5rem 1rem;
   }
 }
 </style>

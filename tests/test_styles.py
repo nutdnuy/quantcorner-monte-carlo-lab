@@ -65,3 +65,61 @@ def test_quantcorner_css_targets_streamlit_dataframe_and_data_editor() -> None:
     assert ".stDataFrame" in css
     assert ".stDataEditor" in css
     assert ".glideDataEditor" in css
+
+
+def test_quantcorner_css_styles_guided_stepper_states() -> None:
+    css = _css()
+
+    for selector in (
+        ".qc-stepper",
+        ".qc-step",
+        ".qc-step--active",
+        ".qc-step--done",
+        ".qc-step__number",
+        ".qc-step__label",
+    ):
+        assert selector in css
+
+
+def test_quantcorner_css_styles_all_allocation_health_states() -> None:
+    css = _css()
+
+    assert ".qc-health" in css
+    assert ".qc-health__label" in css
+    for state in ("ready", "invalid", "under", "over", "empty"):
+        assert f".qc-health--{state}" in css
+
+
+def test_quantcorner_css_composes_results_empty_state() -> None:
+    css = _css()
+
+    assert ".qc-empty-state" in css
+    assert ".qc-empty-state h3" in css
+    assert ".qc-empty-state p" in css
+
+
+def test_quantcorner_css_has_keyboard_focus_and_press_feedback() -> None:
+    css = _css()
+
+    assert ":focus-visible" in css
+    assert ":active" in css
+    assert "outline" in css
+    assert "transform" in css
+
+
+def test_quantcorner_css_has_guided_mobile_treatment() -> None:
+    css = _css()
+    mobile_css = css[css.index("@media (max-width: 768px)") :]
+
+    assert ".qc-stepper" in mobile_css
+    assert ".qc-step" in mobile_css
+    assert "overflow" in mobile_css
+
+
+def test_quantcorner_css_keeps_numeric_inputs_compact_and_tabular() -> None:
+    css = _css()
+
+    assert '[data-testid="stNumberInput"] input {' in css
+    number_input_css = css[css.index('[data-testid="stNumberInput"] input {') :]
+    assert "font-family: var(--qc-font-mono);" in number_input_css[:240]
+    assert "font-variant-numeric: tabular-nums;" in number_input_css[:240]

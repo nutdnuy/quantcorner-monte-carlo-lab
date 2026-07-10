@@ -28,6 +28,10 @@ pytest -q
 
 ## Included Features
 
+- Three-stage guided workspace: Plan inputs, Asset allocation, and Simulation results.
+- Progressive disclosure keeps advanced model assumptions and detailed risk outputs collapsed until they are needed.
+- Allocation health shows whether the portfolio is ready to run or needs a correction before simulation.
+- Responsive desktop and mobile layouts preserve the same 1-2-3 workflow, with an intentional waiting state before the first run.
 - Starts with 5 allocation rows: 60% Total Stock Market (US), 40% Treasury Notes (10Y), and three empty rows.
 - Supports additional allocation rows through the Streamlit data editor plus ADD ASSET.
 - NORMALIZE rescales active rows to 100%.
