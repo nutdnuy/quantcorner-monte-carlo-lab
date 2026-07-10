@@ -45,13 +45,13 @@ def _base_layout(title: str) -> dict[str, object]:
         "font": {"color": TEXT_COLOR, "family": "Inter, IBM Plex Sans, sans-serif"},
         "legend": {
             "orientation": "h",
-            "yanchor": "bottom",
-            "y": 1.0,
-            "xanchor": "right",
-            "x": 1,
+            "yanchor": "top",
+            "y": -0.2,
+            "xanchor": "center",
+            "x": 0.5,
             "font": {"color": TEXT_COLOR},
         },
-        "margin": {"l": 56, "r": 24, "t": 72, "b": 48},
+        "margin": {"l": 56, "r": 24, "t": 72, "b": 120},
         "hovermode": "x unified",
     }
 
