@@ -337,6 +337,10 @@ kbd,
   padding-right: 0.25rem;
 }
 
+[data-testid="stSelectbox"] [data-baseweb="select"] div {
+  font-size: 0.875rem;
+}
+
 [data-baseweb="select"] > div:focus-within,
 [data-baseweb="input"] > div:focus-within,
 [data-baseweb="textarea"] > div:focus-within,
@@ -592,6 +596,44 @@ hr {
   border-color: var(--qc-border-subtle);
 }
 
+@media (max-width: 1100px) {
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(3)):has(> [data-testid="stColumn"] [data-testid="stNumberInput"]) {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(3)):has(> [data-testid="stColumn"] [data-testid="stNumberInput"])
+    > [data-testid="stColumn"] {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 1101px) {
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(2)):not(
+      :has(> [data-testid="stColumn"]:nth-child(3))
+    ):has([data-testid="stNumberInput"]),
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(2)):not(
+      :has(> [data-testid="stColumn"]:nth-child(3))
+    ):has([data-testid="stSelectbox"]) {
+    flex-wrap: wrap;
+  }
+
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(2)):not(
+      :has(> [data-testid="stColumn"]:nth-child(3))
+    ):has([data-testid="stNumberInput"])
+    > [data-testid="stColumn"],
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(2)):not(
+      :has(> [data-testid="stColumn"]:nth-child(3))
+    ):has([data-testid="stSelectbox"])
+    > [data-testid="stColumn"] {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+}
+
 @media (max-width: 768px) {
   [data-testid="stMainBlockContainer"],
   .block-container {
@@ -621,18 +663,6 @@ hr {
     padding: 0.375rem 0.5rem;
   }
 
-  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(3)) {
-    flex-wrap: wrap;
-    gap: 0.75rem;
-  }
-
-  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(3))
-    > [data-testid="stColumn"] {
-    flex: 1 1 100%;
-    width: 100%;
-    min-width: 0;
-  }
-
   [data-testid="stNumberInput"] input {
     font-size: 1rem;
   }
@@ -656,22 +686,22 @@ hr {
 }
 
 @media (max-width: 640px) {
-  [data-testid="stHorizontalBlock"]:has(
-      > [data-testid="stColumn"] [data-testid="stNumberInput"]
-    ),
-  [data-testid="stHorizontalBlock"]:has(
-      > [data-testid="stColumn"] [data-testid="stSelectbox"]
-    ) {
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(2)):not(
+      :has(> [data-testid="stColumn"]:nth-child(3))
+    ):has([data-testid="stNumberInput"]),
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(2)):not(
+      :has(> [data-testid="stColumn"]:nth-child(3))
+    ):has([data-testid="stSelectbox"]) {
     flex-wrap: wrap;
   }
 
-  [data-testid="stHorizontalBlock"]:has(
-      > [data-testid="stColumn"] [data-testid="stNumberInput"]
-    )
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(2)):not(
+      :has(> [data-testid="stColumn"]:nth-child(3))
+    ):has([data-testid="stNumberInput"])
     > [data-testid="stColumn"],
-  [data-testid="stHorizontalBlock"]:has(
-      > [data-testid="stColumn"] [data-testid="stSelectbox"]
-    )
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(2)):not(
+      :has(> [data-testid="stColumn"]:nth-child(3))
+    ):has([data-testid="stSelectbox"])
     > [data-testid="stColumn"] {
     flex: 1 1 100%;
     width: 100%;

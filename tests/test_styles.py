@@ -156,21 +156,48 @@ def test_quantcorner_css_has_guided_mobile_treatment() -> None:
 
     assert ".qc-stepper" in mobile_css
     assert ".qc-step" in mobile_css
-    assert '[data-testid="stColumn"]' in mobile_css
     assert '[data-testid="column"]' not in css
     assert "overflow" in mobile_css
 
 
-def test_workspace_column_layout_is_scoped_not_global() -> None:
+def test_workspace_columns_stack_at_1100_breakpoint_with_current_hooks() -> None:
     css = _css()
-    desktop_css = css[: css.index("@media (max-width: 768px)")]
-    mobile_css = css[css.index("@media (max-width: 768px)") :]
+    assert "@media (max-width: 1100px)" in css
+    workspace_start = css.index("@media (max-width: 1100px)")
+    workspace_css = css[workspace_start : css.index("@media (max-width: 768px)")]
+    desktop_css = css[:workspace_start]
 
+    assert '[data-testid="column"]' not in css
     assert '[data-testid="stHorizontalBlock"] {' not in desktop_css
     assert (
         '[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(3))'
-        in mobile_css
+        ':has(> [data-testid="stColumn"] [data-testid="stNumberInput"])'
+        in workspace_css
     )
+    assert 'width: 100%;' in workspace_css
+
+
+def test_nonstacked_workspace_stacks_only_narrow_plan_control_rows() -> None:
+    css = _css()
+    assert "@media (min-width: 1101px)" in css
+    desktop_controls_css = css[css.index("@media (min-width: 1101px)") :]
+
+    assert '[data-testid="stNumberInput"]' in desktop_controls_css
+    assert '[data-testid="stSelectbox"]' in desktop_controls_css
+    assert '> [data-testid="stColumn"]' in desktop_controls_css
+    assert ":not(" in desktop_controls_css
+    assert ':has(> [data-testid="stColumn"]:nth-child(3))' in desktop_controls_css
+    assert "flex: 1 1 100%;" in desktop_controls_css
+
+
+def test_desktop_select_values_use_readable_compact_type() -> None:
+    css = _css()
+    select_css = _rule_body(
+        css,
+        '[data-testid="stSelectbox"] [data-baseweb="select"] div',
+    )
+
+    assert "font-size: 0.875rem;" in select_css
 
 
 def test_mobile_numeric_inputs_use_at_least_sixteen_pixel_type() -> None:
