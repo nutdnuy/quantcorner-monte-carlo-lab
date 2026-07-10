@@ -200,17 +200,8 @@ kbd,
   border-color: var(--qc-green-border);
 }
 
-[data-testid="stHorizontalBlock"] {
-  align-items: flex-start;
-  gap: 1rem;
-}
-
-[data-testid="stHorizontalBlock"] > [data-testid="column"] {
-  min-width: 0;
-}
-
-[data-testid="column"] h3,
-[data-testid="column"] [data-testid="stMarkdownContainer"] h3 {
+[data-testid="stColumn"] h3,
+[data-testid="stColumn"] [data-testid="stMarkdownContainer"] h3 {
   margin: 0 0 1rem;
   padding: 0 0 0.625rem;
   border-bottom: 1px solid var(--qc-border-subtle);
@@ -218,7 +209,7 @@ kbd,
   line-height: 1.4;
 }
 
-[data-testid="column"] > div,
+[data-testid="stColumn"] > div,
 [data-testid="stExpander"],
 [data-testid="stForm"],
 [data-testid="stStatusWidget"],
@@ -274,12 +265,30 @@ kbd,
   color: #000000;
 }
 
+[data-testid="stBaseButton-primary"] p,
+[data-testid="stBaseButton-primary"] span,
+[data-testid="baseButton-primary"] p,
+[data-testid="baseButton-primary"] span {
+  color: #000000;
+}
+
 [data-testid="stBaseButton-primary"]:hover,
 [data-testid="stBaseButton-primary"]:focus,
 [data-testid="baseButton-primary"]:hover,
 [data-testid="baseButton-primary"]:focus {
   background: var(--qc-primary-variant);
   border-color: var(--qc-primary-variant);
+  color: #000000;
+}
+
+[data-testid="stBaseButton-primary"]:hover p,
+[data-testid="stBaseButton-primary"]:hover span,
+[data-testid="stBaseButton-primary"]:focus p,
+[data-testid="stBaseButton-primary"]:focus span,
+[data-testid="baseButton-primary"]:hover p,
+[data-testid="baseButton-primary"]:hover span,
+[data-testid="baseButton-primary"]:focus p,
+[data-testid="baseButton-primary"]:focus span {
   color: #000000;
 }
 
@@ -322,7 +331,7 @@ kbd,
 
 [data-testid="stNumberInput"] input {
   font-family: var(--qc-font-mono);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   padding-left: 0.5rem;
   padding-right: 0.25rem;
@@ -612,15 +621,20 @@ hr {
     padding: 0.375rem 0.5rem;
   }
 
-  [data-testid="stHorizontalBlock"] {
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(3)) {
     flex-wrap: wrap;
     gap: 0.75rem;
   }
 
-  [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(3))
+    > [data-testid="stColumn"] {
     flex: 1 1 100%;
     width: 100%;
     min-width: 0;
+  }
+
+  [data-testid="stNumberInput"] input {
+    font-size: 1rem;
   }
 
   [data-testid="stMetric"] {
@@ -638,6 +652,30 @@ hr {
   .qc-empty-state {
     min-height: 11rem;
     padding: 1.5rem 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  [data-testid="stHorizontalBlock"]:has(
+      > [data-testid="stColumn"] [data-testid="stNumberInput"]
+    ),
+  [data-testid="stHorizontalBlock"]:has(
+      > [data-testid="stColumn"] [data-testid="stSelectbox"]
+    ) {
+    flex-wrap: wrap;
+  }
+
+  [data-testid="stHorizontalBlock"]:has(
+      > [data-testid="stColumn"] [data-testid="stNumberInput"]
+    )
+    > [data-testid="stColumn"],
+  [data-testid="stHorizontalBlock"]:has(
+      > [data-testid="stColumn"] [data-testid="stSelectbox"]
+    )
+    > [data-testid="stColumn"] {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
   }
 }
 </style>
